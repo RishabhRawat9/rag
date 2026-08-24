@@ -12,3 +12,8 @@ A modular document processing pipeline for Retrieval-Augmented Generation: **rea
 | **Embed** | Local embeddings via sentence-transformers (E5 family) or OpenAI-compatible API |
 | **Index** | Persistent vector store (ChromaDB) with metadata filtering (source, file type, page range) |
 | **Retrieve** | Semantic search with citations (page range, heading path) |
+
+
+
+ python main.py --interactive --base-url
+ https://integrate.api.nvidia.com/v1 --model nvidia/nemotron-3.5-lightning-30b-a3b

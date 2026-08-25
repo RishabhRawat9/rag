@@ -362,13 +362,19 @@ class BlockAwareRecursiveChunker:
         return chunks
 
     def _get_heading_path(self, doc: DocumentStructure, block_idx: int) -> list[str]:
-        """Get ancestor heading path for a block index."""
+        """Get heading path for a chunk (includes current section heading)."""
         if not self.config.heading_context:
             return []
 
         block = doc.blocks[block_idx]
         ancestors = doc.ancestors_for(block)
-        return [a.text for a in ancestors]
+        path = [a.text for a in ancestors]
+        
+        # If the first block is a heading, include it as the current section
+        if block.type is BlockType.HEADING:
+            path.append(block.text)
+        
+        return path
 
     def _compute_page_range(
         self,

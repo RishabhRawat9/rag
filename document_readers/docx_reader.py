@@ -6,6 +6,10 @@ are detected reliably when the author used Word's built-in heading styles.
 Paragraphs without a recognised heading style become `PARAGRAPH` blocks;
 tables become `TABLE` blocks. DOCX has no page concept, so `page` stays
 None throughout.
+
+Also detects implicit headings from text patterns (numbered sections like
+"1. Title", "2.1 Subsection", "3.1.1 Detail") for documents that don't use
+Word's heading styles.
 """
 from __future__ import annotations
 
@@ -24,6 +28,41 @@ if TYPE_CHECKING:
 # "Heading 1" -> 1, "Heading 2" -> 2, ... Also tolerate localized/renamed
 # styles by checking the style name starts with "Heading" + a number.
 _HEADING_RE = re.compile(r"^Heading\s+(\d+)$", re.IGNORECASE)
+
+# Implicit heading pattern: "1. Title", "2.1 Subsection", "3.1.1 Detail"
+# Matches numbered sections at start of paragraph (after optional whitespace)
+# Heuristics to avoid false positives on numbered list items:
+# - Heading text should be reasonably short (< 120 chars)
+# - Should look like a title (Title Case or UPPERCASE, not sentence case)
+# - Should NOT start with common sentence starters (if, when, the, a, an, this, that)
+_IMPLICIT_HEADING_RE = re.compile(
+    r"^\s*(\d+(?:\.\d+)*)[\.\s]+(.+)$"
+)
+
+# Common sentence starters that indicate a list item, not a heading
+_SENTENCE_STARTERS = {
+    "if", "when", "then", "the", "a", "an", "this", "that", "these", "those",
+    "in", "on", "at", "for", "to", "by", "with", "from", "as", "is", "was",
+    "are", "were", "be", "been", "being", "have", "has", "had", "do", "does",
+    "did", "will", "would", "could", "should", "may", "might", "must", "can",
+    "shall", "it", "we", "you", "they", "he", "she", "i"
+}
+
+
+def _looks_like_heading(text: str) -> bool:
+    """Heuristic: does the text look like a section heading (title) vs a sentence?"""
+    if len(text) > 120:
+        return False
+    # Check first word (lowercased)
+    first_word = text.split()[0].lower().strip(".,;:")
+    if first_word in _SENTENCE_STARTERS:
+        return False
+    # Title Case or UPPERCASE heuristic: at least 50% of words start with uppercase
+    words = [w for w in text.split() if w]
+    if not words:
+        return False
+    uppercase_start = sum(1 for w in words if w[0].isupper())
+    return uppercase_start / len(words) >= 0.5
 
 
 def iter_block_items(parent: "DocumentType"):
@@ -93,6 +132,19 @@ class DocxReader(DocumentReader):
                 level=int(heading_match.group(1)),
                 extra={"style": style_name},
             )
+
+        # Try implicit heading detection for documents without Word heading styles
+        implicit_match = _IMPLICIT_HEADING_RE.match(text)
+        if implicit_match:
+            level = len(implicit_match.group(1).split("."))
+            heading_text = implicit_match.group(2).strip()
+            if _looks_like_heading(heading_text):
+                return Block(
+                    type=BlockType.HEADING,
+                    text=heading_text,
+                    level=level,
+                    extra={"style": "implicit", "raw_text": text},
+                )
 
         # List styles typically start with "List" (e.g. "List Bullet").
         if style_name.lower().startswith("list"):

@@ -39,3 +39,5 @@ dist/
 *.egg-info/
 
 chroma_db/
+
+test_doc/

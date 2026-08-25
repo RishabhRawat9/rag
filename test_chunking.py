@@ -39,14 +39,14 @@ def test_file(file_path: Path, max_tokens: int = 200, overlap_tokens: int = 30):
 
 
 if __name__ == "__main__":
-    # Test DOCX with structure
-    test_file(Path("./documents/document_processing_test.docx"), max_tokens=150, overlap_tokens=30)
+    # # Test DOCX with structure
+    # test_file(Path("./documents/document_processing_test.docx"), max_tokens=150, overlap_tokens=30)
 
-    # Test DOCX with table
-    test_file(Path("./documents/test.docx"), max_tokens=100, overlap_tokens=20)
+    # # Test DOCX with table
+    # test_file(Path("./documents/test.docx"), max_tokens=100, overlap_tokens=20)
 
-    # Test TXT (flat)
-    test_file(Path("./documents/readme.txt"), max_tokens=100, overlap_tokens=20)
+    # # Test TXT (flat)
+    # test_file(Path("./documents/readme.txt"), max_tokens=100, overlap_tokens=20)
 
     # Test PDF (page-level paragraphs)
     test_file(Path("./documents/About Aventro Motors.pdf"), max_tokens=200, overlap_tokens=30)

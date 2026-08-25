@@ -10,7 +10,7 @@ from pathlib import Path
 from document_readers import DocumentReaderFactory
 from document_readers import DocumentStructure
 from chunkers import BlockAwareRecursiveChunker
-from embeddings import E5Embedder, VectorStore
+from embeddings import get_e5_embedder, VectorStore
 from rag_query import RAGPipeline, RAGConfig
 
 
@@ -173,6 +173,43 @@ def parse_args() -> argparse.Namespace:
         help="Number of chunks to retrieve (default: 5)",
     )
 
+    # Anti-hallucination guardrails
+    parser.add_argument(
+        "--min-chunks",
+        type=int,
+        default=2,
+        help="Minimum chunks required for retrieval (default: 2)",
+    )
+    parser.add_argument(
+        "--max-distance",
+        type=float,
+        default=0.2,
+        help="Max cosine distance for retrieval (default: 0.2, i.e. cos>=0.8)",
+    )
+    parser.add_argument(
+        "--min-best-score",
+        type=float,
+        default=0.80,
+        help="Min cosine similarity for best hit (default: 0.80)",
+    )
+
+    # Security: Prompt injection protection
+    parser.add_argument(
+        "--no-input-sanitization",
+        action="store_true",
+        help="Disable input sanitization (default: enabled)",
+    )
+    parser.add_argument(
+        "--no-context-sanitization",
+        action="store_true",
+        help="Disable context sanitization (default: enabled)",
+    )
+    parser.add_argument(
+        "--no-output-validation",
+        action="store_true",
+        help="Disable output validation (default: enabled)",
+    )
+
     return parser.parse_args()
 
 
@@ -180,6 +217,12 @@ def build_rag_pipeline(args, embedder: E5Embedder, store: VectorStore) -> RAGPip
     """Create RAG pipeline from CLI args (LLM config is hardcoded to NVIDIA NIMs)."""
     config = RAGConfig(
         top_k=args.top_k,
+        min_chunks_required=args.min_chunks,
+        max_distance_threshold=args.max_distance,
+        min_best_score=args.min_best_score,
+        enable_input_sanitization=not args.no_input_sanitization,
+        enable_context_sanitization=not args.no_context_sanitization,
+        enable_output_validation=not args.no_output_validation,
     )
     return RAGPipeline(embedder=embedder, store=store, config=config)
 
@@ -230,7 +273,7 @@ def run_pipeline(args) -> tuple[E5Embedder, VectorStore]:
     print(f"\nTotal chunks: {total_chunks}")
 
     # --- Embedding & Indexing ---
-    embedder = E5Embedder(model_name="intfloat/e5-small-v2")
+    embedder = get_e5_embedder(model_name="intfloat/e5-small-v2")
     store = VectorStore(path=args.chroma_path, collection_name=args.collection)
 
     embed_and_index(all_chunks, embedder, store)
@@ -253,7 +296,8 @@ def run_search_demo(embedder: E5Embedder, store: VectorStore) -> None:
 def main() -> None:
     args = parse_args()
 
-    embedder = E5Embedder(model_name="intfloat/e5-small-v2")
+    # Use singleton embedder - loads model only once
+    embedder = get_e5_embedder(model_name="intfloat/e5-small-v2")
     store = VectorStore(path=args.chroma_path, collection_name=args.collection)
 
     # Check if index exists and has data

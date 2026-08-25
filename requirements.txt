@@ -1,11 +1,25 @@
 # Core document readers
-pymupdf>=1.23.0          # PDF structure extraction (replaces pypdf)
-python-docx>=1.1.0       # DOCX parsing
+pymupdf>=1.23.0          # PDF structure extraction via PyMuPDF (imported as pymupdf)
+python-docx>=1.1.0       # DOCX parsing (imported as docx)
 
-# Optional fallbacks (already in env, not required for basic operation)
-# pymupdf4llm>=0.0.1     # LLM-ready Markdown via Marker (heavy: PyTorch)
-# docling>=2.0.0         # IBM layout model + OCR (heavy: PyTorch)
+# Embeddings & Vector Store
+sentence-transformers>=3.0.0   # E5 embeddings (intfloat/e5-small-v2)
+chromadb>=0.5.0                # ChromaDB vector database (PersistentClient, HNSW)
+
+# Environment Configuration
+python-dotenv>=1.0.0           # Load .env files
+
+# LLM Client
+openai>=1.40.0                 # OpenAI-compatible client for NVIDIA NIMs
+
+# Token counting (optional but recommended for accurate chunking)
+tiktoken>=0.7.0                # Accurate token counting (cl100k_base encoding)
+
+# Optional fallbacks (heavy dependencies - not required for basic operation)
+# pymupdf4llm>=0.0.1     # LLM-ready Markdown via Marker (requires PyTorch)
+# docling>=2.0.0         # IBM layout model + OCR (requires PyTorch)
 
 # Dev / test
 # pytest>=7.0.0
 # pytest-cov>=4.0.0
+# pytest-mock>=3.12.0

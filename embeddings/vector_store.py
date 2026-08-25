@@ -39,14 +39,15 @@ class VectorStore:
         )
 
     def _chunk_metadata(self, chunk: Chunk) -> dict:
-        page_range = chunk.metadata.get("page_range", [])
+        # Chunk fields are direct attributes, not in metadata dict
+        page_range = chunk.page_range
         return {
-            "source": chunk.metadata.get("source", ""),
+            "source": chunk.source,
             "page_start": page_range[0] if page_range else -1,
-            "page_end": page_range[-1] if page_range else -1,
-            "file_type": chunk.metadata.get("file_type", ""),
-            "heading_path": " > ".join(chunk.metadata.get("heading_path", [])),
-            "block_types": ",".join(chunk.metadata.get("block_types", [])),
+            "page_end": page_range[1] if page_range else -1,
+            "file_type": chunk.doc_type,
+            "heading_path": " > ".join(chunk.heading_path) if chunk.heading_path else "",
+            "block_types": ",".join(bt.value for bt in chunk.block_types) if chunk.block_types else "",
             "chunk_index": chunk.metadata.get("chunk_index", -1),
         }
 

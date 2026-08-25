@@ -6,6 +6,7 @@ from .txt_reader import TxtReader
 from .pdf_reader import PdfReader
 from .docx_reader import DocxReader
 from .structure import DocumentStructure
+from security import scan_document_for_injection
 
 
 class DocumentReaderFactory:
@@ -62,7 +63,18 @@ class DocumentReaderFactory:
                 f"No reader available for {file_path.suffix}. "
                 f"Supported extensions: {supported}"
             )
-        return reader.read(file_path)
+        
+        doc = reader.read(file_path)
+        
+        # Security: Scan document for prompt injection attempts
+        full_text = " ".join(block.text for block in doc.blocks)
+        threats = scan_document_for_injection(full_text)
+        if threats:
+            # Store threats in document metadata for logging/alerting
+            doc.metadata["security_threats"] = threats
+            print(f"⚠️  Security scan detected threats in {file_path.name}: {', '.join(threats)}")
+        
+        return doc
 
     @classmethod
     def get_supported_extensions(cls) -> list[str]:
